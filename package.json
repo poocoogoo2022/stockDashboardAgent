@@ -1,0 +1,26 @@
+{
+  "name": "stock-dashboard-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A read-only A-share dashboard assistant using Claude Agent SDK and DeepSeek.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test \"dist/test/*.test.js\"",
+    "start": "node dist/src/main.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.330",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@types/node": "24.19.2",
+    "typescript": "5.9.3"
+  }
+}
