@@ -5,6 +5,7 @@ export const fixtureSnapshot = {
   mode: 'fixture',
   source: 'fixture',
   quoteAt: '2026-01-05T02:30:00Z',
+  timestampKind: 'source',
   quotes: [
     { symbol: '600000.SH', name: '沪市样例 A', lastFen: 1028, previousCloseFen: 1000 },
     { symbol: '000001.SZ', name: '深市样例 B', lastFen: 1089, previousCloseFen: 1100 },

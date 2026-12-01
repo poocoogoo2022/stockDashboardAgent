@@ -69,3 +69,33 @@ test('offline commands render synthetic data with time and source; invalid reque
   assert.deepEqual(errors.map((line) => /未收录|参数|500/.test(line)), [true, true, true]);
   assert.equal(output.length, 2);
 });
+
+test('--live uses the injected provider and rejects unknown flags', async () => {
+  const output: string[] = [];
+  const errors: string[] = [];
+  const liveSnapshot = {
+    ...fixtureSnapshot,
+    mode: 'live' as const,
+    timestampKind: 'observed' as const,
+    session: 'open' as const,
+    tradingDay: true,
+    calendarChecked: true,
+  };
+  let asked: 'fixture' | 'live' | undefined;
+  const options = {
+    out: (line: string) => output.push(line),
+    error: (line: string) => errors.push(line),
+    ask: async () => 'agent-output',
+    provider: (live: boolean) => {
+      asked = live ? 'live' : 'fixture';
+      return { getSnapshot: async () => liveSnapshot };
+    },
+  };
+  assert.equal(await runCli(['dashboard', '--live'], options), 0);
+  assert.equal(asked, 'live');
+  assert.match(output[0] ?? '', /实盘快照/);
+  assert.equal(await runCli(['ask', '--live', '几只上涨？'], options), 0);
+  assert.equal(output[1], 'agent-output');
+  assert.equal(await runCli(['quote', '600000.SH', '--all'], options), 1);
+  assert.match(errors[0] ?? '', /未知参数 --all/);
+});

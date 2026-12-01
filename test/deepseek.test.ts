@@ -116,3 +116,54 @@ test('aborted sessions close and surface a timeout without leaking raw SDK error
   await assert.rejects(runDeepSeek('概览', fixtureSnapshot, start, mockEnv), /查询超时/);
   assert.equal(closed, true);
 });
+
+test('non-recoverable API retries stop immediately with a specific message', async () => {
+  let closed = false;
+  const start: StartSession = () => ({
+    async *[Symbol.asyncIterator]() {
+      yield { type: 'system', subtype: 'api_retry', attempt: 1, max_retries: 10, retry_delay_ms: 500,
+        error_status: 401, error: 'authentication_failed', uuid: 'aaaabbbb-0000-0000-0000-000000000001', session_id: 'offline' } as SDKMessage;
+      assert.fail('must stop before further retries');
+    },
+    close() { closed = true; },
+  });
+  await assert.rejects(runDeepSeek('概览', fixtureSnapshot, start, mockEnv), /鉴权失败/);
+  assert.equal(closed, true);
+});
+
+test('live mode describes real snapshot provenance instead of synthetic data', async () => {
+  const liveSnapshot = {
+    ...fixtureSnapshot,
+    mode: 'live' as const,
+    source: 'akshare / 东方财富盘口快照',
+    timestampKind: 'observed' as const,
+    session: 'closed' as const,
+    tradingDay: false,
+    calendarChecked: true,
+  };
+  let prompt = '';
+  const start = startWith(async function* (options) {
+    prompt = String(options.systemPrompt);
+    const stock = options.mcpServers?.stock;
+    assert.ok(stock && stock.type === 'sdk' && 'instance' in stock);
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: 'offline-test', version: '1.0.0' });
+    await stock.instance.connect(serverTransport);
+    try {
+      await client.connect(clientTransport);
+      const overview = await client.callTool({ name: 'market_overview', arguments: {} });
+      const first = (overview.content as Array<{ text: string }>)[0] as { text: string };
+      assert.equal(JSON.parse(first.text).session, 'closed');
+    } finally {
+      await client.close();
+      await stock.instance.close();
+    }
+    yield result();
+  });
+  const text = await runDeepSeek('自选池概览', liveSnapshot, start, mockEnv);
+  assert.match(prompt, /东方财富盘口快照/);
+  assert.match(prompt, /非交易时段/);
+  assert.doesNotMatch(prompt, /合成演示/);
+  assert.match(text, /实盘快照/);
+  assert.match(text, /非交易日，价格为最近收盘快照/);
+});
