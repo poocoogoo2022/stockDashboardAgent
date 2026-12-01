@@ -1,6 +1,6 @@
 # stockDashboardAgent · A 股看盘助手
 
-用 TypeScript 实现的只读 CLI。Claude Agent SDK 负责 Agent 循环，DeepSeek 负责理解中文问题和选择工具；行情数字由本地程序计算。**v0.1 只提供合成演示行情，不接实时数据，不下单。**
+用 TypeScript 实现的只读 CLI。Claude Agent SDK 负责 Agent 循环，DeepSeek 负责理解中文问题和选择工具；行情数字由本地程序计算。**默认使用合成演示行情（离线）；`--live` 可读取 AKShare 的东方财富盘口快照。不下单。**
 
 ## 快速开始
 

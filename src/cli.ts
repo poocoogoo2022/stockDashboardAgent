@@ -45,12 +45,12 @@ export async function runCli(args: readonly string[], options: CliOptions = {}):
         !((command === 'quote' || command === 'ask') && positional.length === 2 && input?.trim())) {
       throw new UserError('命令或参数不正确。请运行 npm start -- --help。');
     }
+    const question = command === 'ask' ? input?.trim() ?? '' : '';
+    if (question.length > 500) throw new UserError('问题不能超过 500 个字符。');
     const provider = options.provider?.(live) ??
       (live ? new AkshareProvider({ symbols: parseWatchlist(process.env.WATCHLIST) }) : fixtureProvider);
     const snapshot = validateSnapshot(await provider.getSnapshot());
-    if (command === 'ask' && input) {
-      const question = input.trim();
-      if (question.length > 500) throw new UserError('问题不能超过 500 个字符。');
+    if (command === 'ask') {
       out(await ask(question, snapshot));
     } else {
       const body = command === 'dashboard' ? renderMarket(snapshot) : renderQuote(lookupQuote(snapshot, input ?? ''));
